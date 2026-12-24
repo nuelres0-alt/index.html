@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIP-BAP HTI 2026 | Sistem Informasi Pengendalian & Monitoring BAP HTI</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+              950: '#022c22',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      main {
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="no-print fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar()" class="no-print fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+  <div class="flex min-h-screen overflow-x-hidden">
+    <!-- =================================================================== -->
+    <!-- SIDEBAR NAVIGASI                                                    -->
+    <!-- =================================================================== -->
+    <aside id="sidebar" class="no-print fixed lg:static inset-y-0 left-0 z-40 w-72 bg-forest-950 text-slate-200 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none shrink-0">
+      <!-- Brand Header -->
+      <div class="p-5 border-b border-forest-800/70 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-950/60 shrink-0">
+            <i data-lucide="trees" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display font-extrabold text-lg tracking-tight text-white">SIP-BAP HTI</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">2026</span>
+            </div>
+            <p class="text-[11px] text-emerald-200/75 leading-tight mt-0.5">Pengendalian & Monitoring BAP</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white p-2 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Menu -->
+      <div class="p-4 flex-1 overflow-y-auto space-y-6">
+        <div>
+          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-emerald-400/70 mb-2">Navigasi Utama</p>
+          <nav class="space-y-1.5" id="navMenu">
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all bg-emerald-600 text-white shadow-md shadow-emerald-950/40 cursor-pointer">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+              <span>Dashboard Utama</span>
+            </button>
+            <button onclick="switchTab('data')" data-tab="data" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-forest-900 hover:text-white transition-all cursor-pointer">
+              <div class="flex items-center gap-3">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
+                <span>Data & Input BAP</span>
+              </div>
+              <span id="badgeTotalBap" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-forest-800 text-emerald-300">0</span>
+            </button>
+            <button onclick="switchTab('verifikasi')" data-tab="verifikasi" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-forest-900 hover:text-white transition-all cursor-pointer">
+              <div class="flex items-center gap-3">
+                <i data-lucide="scan-search" class="w-4 h-4 shrink-0"></i>
+                <span>Verifikasi GIS & Audit</span>
+              </div>
+              <span id="badgePendingAudit" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">0</span>
+            </button>
+            <button onclick="switchTab('laporan')" data-tab="laporan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-forest-900 hover:text-white transition-all cursor-pointer">
+              <i data-lucide="printer" class="w-4 h-4 shrink-0"></i>
+              <span>Laporan & Rekapitulasi</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Ringkasan Target RKT 2026 -->
+        <div class="bg-forest-900/80 border border-forest-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-200 flex items-center gap-1.5">
+              <i data-lucide="target" class="w-3.5 h-3.5 text-emerald-400"></i> Target RKT 2026
+            </span>
+            <span id="sidebarRktPercent" class="text-xs font-bold text-emerald-400">0%</span>
+          </div>
+          <div class="w-full bg-forest-950 rounded-full h-2 overflow-hidden">
+            <div id="sidebarRktBar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>Tersertifikasi: <strong id="sidebarCertHa" class="text-slate-200">0 Ha</strong></span>
+            <span>RKT: <strong class="text-slate-200">12.500 Ha</strong></span>
+          </div>
+        </div>
+
+        <!-- Pengaturan Data Lokal (localStorage) -->
+        <div class="bg-forest-900/40 border border-forest-800/80 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-300">
+            <i data-lucide="database" class="w-3.5 h-3.5 text-teal-400"></i>
+            <span>Penyimpanan Lokal Aktif</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Seluruh perubahan data BAP tersimpan otomatis di browser Anda.
+          </p>
+          <button onclick="openResetConfirmModal()" class="w-full py-2 px-3 rounded-xl bg-forest-900 hover:bg-rose-950/70 text-emerald-300 hover:text-rose-200 border border-forest-700 hover:border-rose-700/60 text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reset Data Default</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- User / System Info Footer -->
+      <div class="p-4 border-t border-forest-800/70 bg-forest-950/90">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-emerald-800 border border-emerald-600 flex items-center justify-center text-emerald-200 font-bold text-xs shrink-0">
+            GIS
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold text-white truncate">Planning & GIS Control</p>
+            <p class="text-[11px] text-emerald-300/70 truncate">Divisi Operasional HTI</p>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" title="Sistem Aktif"></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =================================================================== -->
+    <!-- MAIN CONTENT AREA                                                   -->
+    <!-- =================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- TOP HEADER & GLOBAL FILTER BAR -->
+      <header class="no-print sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
+          <!-- Left: Mobile Toggle & Page Title -->
+          <div class="flex items-center gap-3">
+            <button onclick="toggleSidebar()" class="lg:hidden p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 id="pageTitle" class="font-display font-bold text-lg sm:text-xl text-slate-900">Dashboard Monitoring BAP HTI 2026</h1>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                  Tahun Anggaran 2026
+                </span>
+              </div>
+              <p id="pageSubtitle" class="text-xs text-slate-500 mt-0.5">Digitalisasi Monitoring BAP untuk Meningkatkan Akurasi & Efisiensi Pengendalian Progress HTI.</p>
+            </div>
+          </div>
+
+          <!-- Right: Global Filters & Quick CTA -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Filter Estate / Distrik -->
+            <div class="relative">
+              <select id="globalDistrictFilter" onchange="applyGlobalFilters()" class="appearance-none bg-slate-50 border border-slate-200 hover:border-emerald-500 text-slate-700 text-xs font-semibold rounded-xl pl-3 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition cursor-pointer">
+                <option value="ALL">Semua Estate / Distrik</option>
+                <option value="Estate I - Sei Kebaro">Estate I - Sei Kebaro</option>
+                <option value="Estate II - Bukit Betabuh">Estate II - Bukit Betabuh</option>
+                <option value="Estate III - Teso">Estate III - Teso</option>
+              </select>
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <!-- Filter Komoditas -->
+            <div class="relative">
+              <select id="globalCommodityFilter" onchange="applyGlobalFilters()" class="appearance-none bg-slate-50 border border-slate-200 hover:border-emerald-500 text-slate-700 text-xs font-semibold rounded-xl pl-3 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition cursor-pointer">
+                <option value="ALL">Semua Komoditas</option>
+                <option value="Acacia mangium">Acacia mangium</option>
+                <option value="Eucalyptus pellita">Eucalyptus pellita</option>
+                <option value="Infrastruktur / Non-Tanaman">Infrastruktur / Non-Tanaman</option>
+              </select>
+              <i data-lucide="sprout" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <!-- Filter Periode Kuartal -->
+            <div class="relative">
+              <select id="globalPeriodFilter" onchange="applyGlobalFilters()" class="appearance-none bg-slate-50 border border-slate-200 hover:border-emerald-500 text-slate-700 text-xs font-semibold rounded-xl pl-3 pr-8 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition cursor-pointer">
+                <option value="ALL">Semua Periode (Jan–Des 2026)</option>
+                <option value="Q1">Kuartal I (Jan–Mar)</option>
+                <option value="Q2">Kuartal II (Apr–Jun)</option>
+                <option value="Q3">Kuartal III (Jul–Sep)</option>
+                <option value="Q4">Kuartal IV (Okt–Des)</option>
+              </select>
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <!-- Tombol Input BAP Baru -->
+            <button onclick="openBapModal()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm shadow-emerald-600/20 transition cursor-pointer">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Input BAP Baru</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN WORKSPACE -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+
+        <!-- =============================================================== -->
+        <!-- VIEW 1: DASHBOARD UTAMA                                         -->
+        <!-- =============================================================== -->
+        <section id="view-dashboard" class="space-y-6">
+          <!-- 4 KARTU KPI REAL-TIME -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+            <!-- KPI 1: Total BAP -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition-shadow">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Dokumen BAP 2026</p>
+                  <h3 id="kpiTotalBap" class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 mt-2">0</h3>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="files" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-emerald-700 font-semibold flex items-center gap-1">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                  <span id="kpiApprovedCount">0 Disetujui</span>
+                </span>
+                <span id="kpiPendingCount" class="text-amber-600 font-medium">0 Dalam Proses</span>
+              </div>
+            </div>
+
+            <!-- KPI 2: Luas Tersertifikasi vs Target RKT 2026 -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition-shadow">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Luas Tersertifikasi (GIS)</p>
+                  <div class="flex items-baseline gap-2 mt-2">
+                    <h3 id="kpiTotalHa" class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">0</h3>
+                    <span class="text-sm font-semibold text-slate-500">Ha</span>
+                  </div>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="text-slate-500">Target RKT 2026 (12.500 Ha)</span>
+                  <span id="kpiRktPercent" class="font-bold text-teal-700">0%</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                  <div id="kpiRktBar" class="bg-teal-600 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- KPI 3: Nilai BAP Disetujui dalam Miliar -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition-shadow">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nilai BAP Disetujui</p>
+                  <div class="flex items-baseline gap-1.5 mt-2">
+                    <span class="text-sm font-bold text-emerald-700">Rp</span>
+                    <h3 id="kpiTotalValue" class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">0,00</h3>
+                    <span class="text-sm font-semibold text-slate-500">Miliar</span>
+                  </div>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Total Nilai Pengajuan:</span>
+                <span id="kpiSubmittedValue" class="font-semibold text-slate-700">Rp 0 M</span>
+              </div>
+            </div>
+
+            <!-- KPI 4: Akurasi GIS & SLA -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition-shadow">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Akurasi GIS & Ketepatan SLA</p>
+                  <div class="flex items-baseline gap-2 mt-2">
+                    <h3 id="kpiAccuracy" class="font-display font-extrabold text-2xl sm:text-3xl text-emerald-700">98,8%</h3>
+                    <span id="kpiSlaBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">SLA 95,4%</span>
+                  </div>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="crosshair" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500 flex items-center gap-1">
+                  <i data-lucide="clock" class="w-3.5 h-3.5 text-blue-600"></i> Siklus Verifikasi Rata-rata:
+                </span>
+                <span class="font-bold text-slate-800">2,1 Hari Kerja</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CHARTS ROW 1: Tren Bulanan Fisik vs BAP & Proporsi Jenis Kegiatan -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Tren Bulanan Realisasi Fisik Lapangan vs Sertifikasi BAP (2026)</h2>
+                  <p class="text-xs text-slate-500">Perbandingan klaim progres fisik kontraktor (Ha) terhadap luasan tersertifikasi GIS per bulan.</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 self-start">
+                  <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-emerald-600"></i> Satuan: Hektar (Ha)
+                </span>
+              </div>
+              <div class="relative flex-1 min-h-[300px] w-full">
+                <canvas id="monthlyProgressChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col">
+              <div class="flex items-start justify-between gap-2 mb-4">
+                <div>
+                  <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Proporsi Jenis Kegiatan HTI</h2>
+                  <p class="text-xs text-slate-500">Penanaman, Pemeliharaan, Pemanenan & Land Clearing.</p>
+                </div>
+                <select id="donutMetricToggle" onchange="renderActivityDonutChart(getFilteredRecords())" class="bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg px-2 py-1.5 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                  <option value="ha">Luas (Ha)</option>
+                  <option value="rp">Nilai (Rp M)</option>
+                </select>
+              </div>
+              <div class="relative flex-1 min-h-[210px] flex items-center justify-center">
+                <canvas id="activityDonutChart"></canvas>
+              </div>
+              <div id="activityLegendSummary" class="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- CHARTS ROW 2: Kinerja Mitra Kerja & Antrean Anomali -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Kinerja Mitra Kerja Kontraktor, Rasio SLA & Deviasi GIS</h2>
+                  <p class="text-xs text-slate-500">Evaluasi volume tersertifikasi, ketepatan waktu SLA, dan rata-rata deviasi pengukuran lapangan.</p>
+                </div>
+                <button onclick="switchTab('data')" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 self-start cursor-pointer">
+                  <span>Kelola Semua BAP</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+
+              <div class="relative min-h-[210px] w-full">
+                <canvas id="contractorChart"></canvas>
+              </div>
+
+              <div class="overflow-x-auto border border-slate-200/80 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                      <th class="py-2.5 px-3">Mitra Kerja / Kontraktor</th>
+                      <th class="py-2.5 px-3 text-center">Dokumen</th>
+                      <th class="py-2.5 px-3 text-right">Luas Disetujui</th>
+                      <th class="py-2.5 px-3 text-center">Ketepatan SLA</th>
+                      <th class="py-2.5 px-3 text-right">Rata-rata Deviasi GIS</th>
+                    </tr>
+                  </thead>
+                  <tbody id="contractorSlaTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Panel Peringatan Dini Anomali & Antrean Verifikasi -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Peringatan Anomali & Antrean</h2>
+                    <p class="text-xs text-slate-500">Selisih GIS &gt; 2% atau menunggu verifikasi.</p>
+                  </div>
+                  <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                  </span>
+                </div>
+                <div id="priorityQueueList" class="space-y-3"></div>
+              </div>
+              <button onclick="switchTab('verifikasi')" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <span>Buka Pusat Verifikasi GIS</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2: MANAJEMEN DATA & INPUT BAP (CRUD LENGKAP)               -->
+        <!-- =============================================================== -->
+        <section id="view-data" class="hidden space-y-5">
+          <!-- Toolbar Filter & Search Multi-Kriteria -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="relative flex-1 max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="tableSearchInput" oninput="renderBapTable()" placeholder="Cari No. BAP, Estate, Blok/Petak, atau Kontraktor..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition" />
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <select id="filterEstateTable" onchange="renderBapTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                  <option value="ALL">Semua Estate</option>
+                  <option value="Estate I - Sei Kebaro">Estate I - Sei Kebaro</option>
+                  <option value="Estate II - Bukit Betabuh">Estate II - Bukit Betabuh</option>
+                  <option value="Estate III - Teso">Estate III - Teso</option>
+                </select>
+
+                <select id="filterActivityType" onchange="renderBapTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                  <option value="ALL">Semua Kegiatan</option>
+                  <option value="Land Clearing">Land Clearing</option>
+                  <option value="Penanaman (Planting)">Penanaman (Planting)</option>
+                  <option value="Pemeliharaan (Weeding & Maintenance)">Pemeliharaan (Weeding & Maintenance)</option>
+                  <option value="Pemanenan (Harvesting)">Pemanenan (Harvesting)</option>
+                  <option value="Infrastruktur Jalan">Infrastruktur Jalan</option>
+                </select>
+
+                <select id="filterStatus" onchange="renderBapTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                  <option value="ALL">Semua Status</option>
+                  <option value="Draft">Draft</option>
+                  <option value="Menunggu Verifikasi GIS">Menunggu Verifikasi GIS</option>
+                  <option value="Disetujui">Disetujui</option>
+                  <option value="Perlu Revisi">Perlu Revisi</option>
+                </select>
+
+                <button onclick="exportTableToCSV()" class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+                  <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i>
+                  <span>Ekspor CSV</span>
+                </button>
+
+                <button onclick="openBapModal()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Tambah BAP</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabel Data BAP -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Nomor BAP</th>
+                    <th class="py-3.5 px-4">Tanggal</th>
+                    <th class="py-3.5 px-4">Estate & Blok</th>
+                    <th class="py-3.5 px-4">Kegiatan & Komoditas</th>
+                    <th class="py-3.5 px-4">Mitra Kontraktor</th>
+                    <th class="py-3.5 px-4 text-right">Lapangan (Ha)</th>
+                    <th class="py-3.5 px-4 text-right">Verif. GIS (Ha)</th>
+                    <th class="py-3.5 px-4 text-center">Deviasi GIS</th>
+                    <th class="py-3.5 px-4 text-right">Nilai BAP (Rp)</th>
+                    <th class="py-3.5 px-4 text-center">Status</th>
+                    <th class="py-3.5 px-4 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="bapTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+              </table>
+            </div>
+            <div class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+              <span id="tableCountInfo">Menampilkan 0 dokumen BAP</span>
+              <div class="flex flex-wrap items-center gap-4 font-semibold">
+                <span>Total Luas GIS Terfilter: <strong id="tableSumHa" class="text-emerald-700">0 Ha</strong></span>
+                <span>Total Nilai Terfilter: <strong id="tableSumRp" class="text-slate-900">Rp 0</strong></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 3: PUSAT VERIFIKASI GIS & AUDIT TRAIL                      -->
+        <!-- =============================================================== -->
+        <section id="view-verifikasi" class="hidden space-y-6">
+          <div class="bg-gradient-to-r from-forest-900 to-teal-900 rounded-2xl p-6 text-white shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div class="space-y-1.5 max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">
+                <i data-lucide="satellite" class="w-3.5 h-3.5"></i> Standar Toleransi Deviasi Spasial GIS: ≤ 2,0%
+              </div>
+              <h2 class="font-display font-bold text-xl">Pusat Verifikasi GIS & Audit Trail BAP</h2>
+              <p class="text-xs sm:text-sm text-emerald-100/85">
+                Bandingkan skematik polygon klaim lapangan terhadap polygon digitasi GPS/Shapefile. Gunakan <strong>Verifikasi Massal</strong> untuk menyetujui seluruh dokumen yang lolos batas toleransi ≤ 2,0% secara serentak.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 shrink-0">
+              <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl px-4 py-2.5 text-center">
+                <p class="text-[11px] text-emerald-200">Antrean Review</p>
+                <p id="auditNeedsReviewCount" class="font-display font-extrabold text-xl text-white">0</p>
+              </div>
+              <div class="bg-rose-500/20 backdrop-blur-xs border border-rose-400/30 rounded-xl px-4 py-2.5 text-center">
+                <p class="text-[11px] text-rose-200">Anomali &gt; 2%</p>
+                <p id="auditHighVarianceCount" class="font-display font-extrabold text-xl text-rose-300">0</p>
+              </div>
+              <button onclick="bulkApproveAccurateBap()" class="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-forest-950 font-bold text-xs px-4 py-3 rounded-xl shadow-lg transition cursor-pointer">
+                <i data-lucide="check-check" class="w-4 h-4"></i>
+                <span>Verifikasi Massal (Lolos ≤ 2%)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h3 class="font-display font-bold text-sm sm:text-base text-slate-800 flex items-center gap-2">
+              <i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-600"></i>
+              <span>Komparasi Polygon GIS & Antrean Persetujuan Berjenjang</span>
+            </h3>
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none bg-white px-3 py-2 rounded-xl border border-slate-200">
+              <input type="checkbox" id="showAllInAuditCheckbox" onchange="renderAuditGrid(getFilteredRecords())" class="rounded text-emerald-600 focus:ring-emerald-500" />
+              <span>Tampilkan juga dokumen yang sudah Disetujui</span>
+            </label>
+          </div>
+
+          <div id="auditCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 4: LAPORAN & REKAPITULASI SIAP CETAK                       -->
+        <!-- =============================================================== -->
+        <section id="view-laporan" class="hidden space-y-6">
+          <div class="no-print bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-display font-bold text-lg text-slate-900">Laporan & Rekapitulasi Pengendalian BAP 2026</h2>
+              <p class="text-xs text-slate-500">Dokumen rekapitulasi resmi siap cetak (@media print / Save PDF) atau ekspor CSV untuk dokumentasi proyek.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="exportTableToCSV()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+                <span>Ekspor CSV</span>
+              </button>
+              <button onclick="window.print()" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Cetak Laporan (Print / PDF)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="print-card bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs space-y-6">
+            <div class="border-b-2 border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">DIVISI OPERASIONAL & PLANNING HUTAN TANAMAN INDUSTRI</p>
+                <h3 class="font-display font-extrabold text-xl text-slate-900 mt-1">LAPORAN REKAPITULASI PENGENDALIAN BAP TAHUN 2026</h3>
+                <p id="reportFilterSubtitle" class="text-xs text-slate-500 mt-1">Cakupan: Semua Estate | Semua Komoditas | Periode: Jan–Des 2026</p>
+              </div>
+              <div class="text-left sm:text-right text-xs text-slate-500">
+                <p>Sistem: <strong class="text-slate-800">SIP-BAP HTI 2026</strong></p>
+                <p id="reportGeneratedDate">Tanggal Cetak: -</p>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-display font-bold text-sm text-slate-800 mb-3 uppercase tracking-wider">A. Rekapitulasi Realisasi per Jenis Kegiatan HTI</h4>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                      <th class="py-3 px-4">Jenis Kegiatan</th>
+                      <th class="py-3 px-4 text-center">Jml Dokumen</th>
+                      <th class="py-3 px-4 text-right">Luas Lapangan (Ha)</th>
+                      <th class="py-3 px-4 text-right">Luas Verif. GIS (Ha)</th>
+                      <th class="py-3 px-4 text-right">Rata-rata Deviasi</th>
+                      <th class="py-3 px-4 text-right">Total Nilai Pengajuan (Rp)</th>
+                      <th class="py-3 px-4 text-right">Nilai Disetujui (Rp)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reportActivitySummaryBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-display font-bold text-sm text-slate-800 mb-3 uppercase tracking-wider">B. Rekapitulasi Kinerja per Mitra Kontraktor</h4>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                      <th class="py-3 px-4">Nama Mitra Kontraktor</th>
+                      <th class="py-3 px-4 text-center">Disetujui / Total</th>
+                      <th class="py-3 px-4 text-right">Luas Lapangan (Ha)</th>
+                      <th class="py-3 px-4 text-right">Luas Verif. GIS (Ha)</th>
+                      <th class="py-3 px-4 text-right">Rata-rata Deviasi</th>
+                      <th class="py-3 px-4 text-right">Total Nilai Disetujui (Rp)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reportContractorSummaryBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="pt-6 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center text-xs text-slate-600">
+              <div class="space-y-12">
+                <p>Disiapkan Oleh,<br><strong class="text-slate-800">GIS & BAP Control Officer</strong></p>
+                <div class="border-t border-slate-300 w-44 mx-auto pt-1">Planning & GIS Dept.</div>
+              </div>
+              <div class="space-y-12">
+                <p>Diperiksa Oleh,<br><strong class="text-slate-800">Operation Control Head</strong></p>
+                <div class="border-t border-slate-300 w-44 mx-auto pt-1">Forestry Operations</div>
+              </div>
+              <div class="space-y-12">
+                <p>Disetujui Oleh,<br><strong class="text-slate-800">Estate General Manager</strong></p>
+                <div class="border-t border-slate-300 w-44 mx-auto pt-1">HTI Management</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: FORM TAMBAH / EDIT BAP                                       -->
+  <!-- ===================================================================== -->
+  <div id="bapFormModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-forest-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+            <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="bapModalTitle" class="font-display font-bold text-base">Input Dokumen BAP Baru (TA 2026)</h3>
+            <p class="text-[11px] text-emerald-200/80">Kalkulasi otomatis nilai Rupiah & peringatan dini jika deviasi luasan GIS &gt; 2%.</p>
+          </div>
+        </div>
+        <button onclick="closeBapModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="bapForm" onsubmit="handleSaveBap(event)" class="p-6 space-y-4">
+        <input type="hidden" id="editBapId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor BAP *</label>
+            <input type="text" id="inputDocNo" required placeholder="BAP/HTI-2026/015" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pengajuan *</label>
+            <input type="date" id="inputDate" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Estate / Distrik *</label>
+            <select id="inputDistrict" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500">
+              <option value="Estate I - Sei Kebaro">Estate I - Sei Kebaro</option>
+              <option value="Estate II - Bukit Betabuh">Estate II - Bukit Betabuh</option>
+              <option value="Estate III - Teso">Estate III - Teso</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kompartemen / Blok *</label>
+            <input type="text" id="inputCompartment" required placeholder="Blok A-12 / Petak 04" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Komoditas *</label>
+            <select id="inputCommodity" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500">
+              <option value="Acacia mangium">Acacia mangium</option>
+              <option value="Eucalyptus pellita">Eucalyptus pellita</option>
+              <option value="Infrastruktur / Non-Tanaman">Infrastruktur / Non-Tanaman</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kegiatan HTI *</label>
+            <select id="inputActivity" onchange="autoSuggestUnitPrice()" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500">
+              <option value="Land Clearing">Land Clearing</option>
+              <option value="Penanaman (Planting)">Penanaman (Planting)</option>
+              <option value="Pemeliharaan (Weeding & Maintenance)">Pemeliharaan (Weeding & Maintenance)</option>
+              <option value="Pemanenan (Harvesting)">Pemanenan (Harvesting)</option>
+              <option value="Infrastruktur Jalan">Infrastruktur Jalan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mitra Kerja / Kontraktor *</label>
+            <select id="inputContractor" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500">
+              <option value="PT Rimba Lestari Mandiri">PT Rimba Lestari Mandiri</option>
+              <option value="CV Agro Hijau Nusantara">CV Agro Hijau Nusantara</option>
+              <option value="PT Borneo Silva Karya">PT Borneo Silva Karya</option>
+              <option value="PT Mitra Wana Sejahtera">PT Mitra Wana Sejahtera</option>
+              <option value="CV Tunas Muda Mandiri">CV Tunas Muda Mandiri</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Panel Kalkulasi Otomatis Deviasi GIS -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Kalkulasi Otomatis Luasan GIS vs Lapangan</span>
+            <span id="liveVarianceIndicator" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+              <span>Akurat / Lolos Toleransi ≤ 2% (0,00%)</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Luas Klaim Lapangan (Ha) *</label>
+              <input type="number" step="0.01" min="0.1" id="inputClaimHa" oninput="calculateFormMetrics()" required placeholder="150.00" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-900 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Luas Verifikasi GIS (Ha) *</label>
+              <input type="number" step="0.01" min="0.1" id="inputGisHa" oninput="calculateFormMetrics()" required placeholder="148.50" class="w-full px-3 py-2 bg-white border border-emerald-400 rounded-lg text-sm font-semibold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Harga Satuan (Rp / Ha) *</label>
+              <input type="number" step="10000" min="100000" id="inputUnitPrice" oninput="calculateFormMetrics()" required value="5200000" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-900 focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200 text-xs">
+            <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-slate-200">
+              <span class="text-slate-500">Selisih Luas (|Lapangan - GIS|):</span>
+              <strong id="liveDiffHa" class="text-slate-800">0,00 Ha (0,00%)</strong>
+            </div>
+            <div class="flex items-center justify-between bg-emerald-50/80 px-3 py-2 rounded-lg border border-emerald-200">
+              <span class="text-emerald-800 font-medium">Nilai BAP (Luas GIS × Tarif):</span>
+              <strong id="liveCalculatedTotal" class="font-display font-extrabold text-sm text-emerald-700">Rp 0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status Dokumen</label>
+            <select id="inputStatus" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+              <option value="Draft">Draft</option>
+              <option value="Menunggu Verifikasi GIS" selected>Menunggu Verifikasi GIS</option>
+              <option value="Disetujui">Disetujui</option>
+              <option value="Perlu Revisi">Perlu Revisi</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Koordinat Referensi (Opsional)</label>
+            <input type="text" id="inputCoords" placeholder="0°42'18.4&quot;S 101°34'09.2&quot;E" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Lapangan / Pemeriksa</label>
+          <textarea id="inputNotes" rows="2" placeholder="Tuliskan hasil pengamatan lapangan, kondisi akses jalan, atau catatan shapefile GPS..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeBapModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition inline-flex items-center gap-2 cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan Dokumen BAP</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: DETAIL DOKUMEN, PETA POLYGON GIS & AUDIT TRAIL               -->
+  <!-- ===================================================================== -->
+  <div id="detailModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span id="detailDocNo" class="text-xs font-bold uppercase tracking-wider text-emerald-400">BAP/HTI-2026/001</span>
+          <h3 class="font-display font-bold text-base mt-0.5">Skematik Polygon GIS & Riwayat Audit Trail</h3>
+        </div>
+        <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="detailModalContent" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: KONFIRMASI HAPUS / RESET DATA                                -->
+  <!-- ===================================================================== -->
+  <div id="confirmActionModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirmModalTitle" class="font-display font-bold text-base text-slate-900">Konfirmasi Tindakan</h3>
+          <p id="confirmModalSubtitle" class="text-xs text-slate-500">Pastikan tindakan yang Anda pilih sudah sesuai.</p>
+        </div>
+      </div>
+      <p id="confirmModalBody" class="text-xs sm:text-sm text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200"></p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer">Batal</button>
+        <button id="confirmModalExecuteBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ENGINE                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'sip_bap_hti_2026_records_v2';
+    const TARGET_RKT_2026_HA = 12500;
+
+    // Tarif satuan standar kegiatan HTI (Rp/Ha)
+    const ACTIVITY_UNIT_RATES = {
+      'Land Clearing': 5200000,
+      'Penanaman (Planting)': 3800000,
+      'Pemeliharaan (Weeding & Maintenance)': 2150000,
+      'Pemanenan (Harvesting)': 6500000,
+      'Infrastruktur Jalan': 4200000
+    };
+
+    // Dataset Simulasi Default Tahun 2026
+    const DEFAULT_BAP_RECORDS = [
+      {
+        id: 1,
+        docNo: 'BAP/HTI-2026/001',
+        date: '2026-01-16',
+        district: 'Estate I - Sei Kebaro',
+        compartment: 'Blok A-01 / Petak 01',
+        commodity: 'Acacia mangium',
+        activity: 'Land Clearing',
+        contractor: 'PT Rimba Lestari Mandiri',
+        claimHa: 310.00,
+        gisHa: 308.20,
+        unitPrice: 5200000,
+        status: 'Disetujui',
+        slaOnTime: true,
+        coords: "0°41'12.4\"S 101°32'44.1\"E",
+        notes: 'Pembersihan lahan mekanis selesai sesuai batas RKT & sempadan sungai aman.',
+        history: [
+          { time: '16 Jan 2026, 09:15', actor: 'Admin Kontraktor', action: 'Pengajuan BAP & unggah shapefile GPS.' },
+          { time: '17 Jan 2026, 14:20', actor: 'GIS Specialist', action: 'Verifikasi polygon drone selesai (Deviasi 0,58%).' },
+          { time: '18 Jan 2026, 10:05', actor: 'Operation Control Head', action: 'Disetujui untuk proses pembayaran.' }
+        ]
+      },
+      {
+        id: 2,
+        docNo: 'BAP/HTI-2026/002',
+        date: '2026-02-11',
+        district: 'Estate II - Bukit Betabuh',
+        compartment: 'Blok B-04 / Petak 02',
+        commodity: 'Eucalyptus pellita',
+        activity: 'Penanaman (Planting)',
+        contractor: 'CV Agro Hijau Nusantara',
+        claimHa: 420.00,
+        gisHa: 417.50,
+        unitPrice: 3800000,
+        status: 'Disetujui',
+        slaOnTime: true,
+        coords: "0°45'08.9\"S 101°38'19.7\"E",
+        notes: 'Penanaman klon unggul Eucalyptus pellita jarak 3x2m, persen hidup > 96%.',
+        history: [
+          { time: '11 Feb 2026, 10:00', actor: 'Admin Kontraktor', action: 'Dokumen BAP diajukan.' },
+          { time: '12 Feb 2026, 16:10', actor: 'Operation Control Head', action: 'Lolos verifikasi GIS (0,60%) & Disetujui.' }
+        ]
+      },
+      {
+        id: 3,
+        docNo: 'BAP/HTI-2026/003',
+        date: '2026-03-09',
+        district: 'Estate III - Teso',
+        compartment: 'Blok C-07 / Petak 03',
+        commodity: 'Acacia mangium',
+        activity: 'Pemanenan (Harvesting)',
+        contractor: 'PT Borneo Silva Karya',
+        claimHa: 280.00,
+        gisHa: 278.60,
+        unitPrice: 6500000,
+        status: 'Disetujui',
+        slaOnTime: true,
+        coords: "0°51'33.2\"S 101°44'11.0\"E",
+        notes: 'Pemanenan petak tebang akhir selesai, logyard & jalan sarad dirapikan.',
+        history: [
+          { time: '09 Mar 2026, 08:45', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Pemanenan.' },
+          { time: '10 Mar 2026, 15:30', actor: 'Operation Control Head', action: 'Disetujui (Deviasi 0,50%).' }
+        ]
+      },
+      {
+        id: 4,
+        docNo: 'BAP/HTI-2026/004',
+        date: '2026-04-14',
+        district: 'Estate I - Sei Kebaro',
+        compartment: 'Blok A-08 / Petak 05',
+        commodity: 'Eucalyptus pellita',
+        activity: 'Pemeliharaan (Weeding & Maintenance)',
+        contractor: 'PT Mitra Wana Sejahtera',
+        claimHa: 540.00,
+        gisHa: 535.40,
+        unitPrice: 2150000,
+        status: 'Disetujui',
+        slaOnTime: true,
+        coords: "0°42'55.1\"S 101°33'28.4\"E",
+        notes: 'Penyiangan piringan & pemupukan lanjutan tanaman umur 4 bulan tuntas.',
+        history: [
+          { time: '14 Apr 2026, 11:20', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Pemeliharaan.' },
+          { time: '15 Apr 2026, 13:45', actor: 'Operation Control Head', action: 'Disetujui (Deviasi 0,85%).' }
+        ]
+      },
+      {
+        id: 5,
+        docNo: 'BAP/HTI-2026/005',
+        date: '2026-05-19',
+        district: 'Estate II - Bukit Betabuh',
+        compartment: 'Koridor Utama KM 08–15',
+        commodity: 'Infrastruktur / Non-Tanaman',
+        activity: 'Infrastruktur Jalan',
+        contractor: 'CV Tunas Muda Mandiri',
+        claimHa: 185.00,
+        gisHa: 183.70,
+        unitPrice: 4200000,
+        status: 'Disetujui',
+        slaOnTime: true,
+        coords: "0°46'40.0\"S 101°39'50.2\"E",
+        notes: 'Perkerasan sirtu badan jalan angkutan & normalisasi parit drainase.',
+        history: [
+          { time: '19 Mei 2026, 09:30', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Infrastruktur.' },
+          { time: '20 Mei 2026, 15:00', actor: 'Operation Control Head', action: 'Disetujui (Deviasi 0,70%).' }
+        ]
+      },
+      {
+        id: 6,
+        docNo: 'BAP/HTI-2026/006',
+        date: '2026-06-18',
+        district: 'Estate III - Teso',
+        compartment: 'Blok C-12 / Petak 04',
+        commodity: 'Acacia mangium',
+        activity: 'Pemeliharaan (Weeding & Maintenance)',
+        contractor: 'PT Rimba Lestari Mandiri',
+        claimHa: 460.00,
+        gisHa: 455.80,
+        unitPrice: 2150000,
+        status: 'Disetujui',
+        slaOnTime: true,
+        coords: "0°52'10.8\"S 101°45'02.9\"E",
+        notes: 'Singling & pengendalian gulma tanaman muda berjalan sesuai SOP.',
+        history: [
+          { time: '18 Jun 2026, 10:15', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Pemeliharaan.' },
+          { time: '19 Jun 2026, 14:40', actor: 'Operation Control Head', action: 'Disetujui (Deviasi 0,91%).' }
+        ]
+      },
+      {
+        id: 7,
+        docNo: 'BAP/HTI-2026/007',
+        date: '2026-07-22',
+        district: 'Estate I - Sei Kebaro',
+        compartment: 'Blok A-14 / Petak 02',
+        commodity: 'Eucalyptus pellita',
+        activity: 'Penanaman (Planting)',
+        contractor: 'CV Agro Hijau Nusantara',
+        claimHa: 390.00,
+        gisHa: 387.10,
+        unitPrice: 3800000,
+        status: 'Disetujui',
+        slaOnTime: true,
+        coords: "0°43'19.5\"S 101°34'52.0\"E",
+        notes: 'Realisasi tanam awal semester II selesai tepat waktu.',
+        history: [
+          { time: '22 Jul 2026, 09:05', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Penanaman.' },
+          { time: '23 Jul 2026, 16:00', actor: 'Operation Control Head', action: 'Disetujui (Deviasi 0,74%).' }
+        ]
+      },
+      {
+        id: 8,
+        docNo: 'BAP/HTI-2026/008',
+        date: '2026-08-25',
+        district: 'Estate II - Bukit Betabuh',
+        compartment: 'Blok B-16 / Petak 01',
+        commodity: 'Acacia mangium',
+        activity: 'Pemanenan (Harvesting)',
+        contractor: 'PT Borneo Silva Karya',
+        claimHa: 325.00,
+        gisHa: 322.40,
+        unitPrice: 6500000,
+        status: 'Disetujui',
+        slaOnTime: true,
+        coords: "0°47'28.3\"S 101°40'15.6\"E",
+        notes: 'Produksi kayu bulat tercapai 102% dari estimasi cruising.',
+        history: [
+          { time: '25 Agu 2026, 11:10', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Pemanenan.' },
+          { time: '26 Agu 2026, 15:25', actor: 'Operation Control Head', action: 'Disetujui (Deviasi 0,80%).' }
+        ]
+      },
+      {
+        id: 9,
+        docNo: 'BAP/HTI-2026/009',
+        date: '2026-09-14',
+        district: 'Estate III - Teso',
+        compartment: 'Blok C-19 / Petak 06',
+        commodity: 'Eucalyptus pellita',
+        activity: 'Pemeliharaan (Weeding & Maintenance)',
+        contractor: 'PT Mitra Wana Sejahtera',
+        claimHa: 510.00,
+        gisHa: 506.20,
+        unitPrice: 2150000,
+        status: 'Disetujui',
+        slaOnTime: true,
+        coords: "0°53'44.7\"S 101°46'18.3\"E",
+        notes: 'Pengendalian gulma merambat (Mikania) tuntas.',
+        history: [
+          { time: '14 Sep 2026, 08:50', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Pemeliharaan.' },
+          { time: '15 Sep 2026, 13:15', actor: 'Operation Control Head', action: 'Disetujui (Deviasi 0,75%).' }
+        ]
+      },
+      {
+        id: 10,
+        docNo: 'BAP/HTI-2026/010',
+        date: '2026-10-19',
+        district: 'Estate I - Sei Kebaro',
+        compartment: 'Blok A-21 / Petak 03',
+        commodity: 'Acacia mangium',
+        activity: 'Land Clearing',
+        contractor: 'PT Rimba Lestari Mandiri',
+        claimHa: 340.00,
+        gisHa: 325.50,
+        unitPrice: 5200000,
+        status: 'Perlu Revisi',
+        slaOnTime: false,
+        coords: "0°44'02.1\"S 101°35'40.8\"E",
+        notes: 'Anomali deviasi 4,26%: area buffer zone sungai seluas 14,5 Ha ikut diklaim oleh kontraktor.',
+        history: [
+          { time: '19 Okt 2026, 10:30', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Land Clearing.' },
+          { time: '20 Okt 2026, 16:45', actor: 'GIS Specialist', action: 'Ditolak/Revisi: Deviasi 4,26% melebihi batas toleransi 2,0%.' }
+        ]
+      },
+      {
+        id: 11,
+        docNo: 'BAP/HTI-2026/011',
+        date: '2026-11-12',
+        district: 'Estate II - Bukit Betabuh',
+        compartment: 'Blok B-22 / Petak 04',
+        commodity: 'Eucalyptus pellita',
+        activity: 'Pemeliharaan (Weeding & Maintenance)',
+        contractor: 'CV Agro Hijau Nusantara',
+        claimHa: 430.00,
+        gisHa: 426.90,
+        unitPrice: 2150000,
+        status: 'Menunggu Verifikasi GIS',
+        slaOnTime: true,
+        coords: "0°48'15.6\"S 101°41'09.1\"E",
+        notes: 'Hasil overlay GPS track akurat (deviasi 0,72%), siap untuk persetujuan final.',
+        history: [
+          { time: '12 Nov 2026, 09:40', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Pemeliharaan Q4.' }
+        ]
+      },
+      {
+        id: 12,
+        docNo: 'BAP/HTI-2026/012',
+        date: '2026-12-04',
+        district: 'Estate III - Teso',
+        compartment: 'Blok C-25 / Petak 02',
+        commodity: 'Acacia mangium',
+        activity: 'Penanaman (Planting)',
+        contractor: 'PT Borneo Silva Karya',
+        claimHa: 365.00,
+        gisHa: 353.80,
+        unitPrice: 3800000,
+        status: 'Menunggu Verifikasi GIS',
+        slaOnTime: false,
+        coords: "0°54'29.0\"S 101°47'33.5\"E",
+        notes: 'Peringatan deviasi 3,07%: terdapat spot genangan air yang belum ditanami.',
+        history: [
+          { time: '04 Des 2026, 14:10', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Penanaman akhir tahun.' }
+        ]
+      },
+      {
+        id: 13,
+        docNo: 'BAP/HTI-2026/013',
+        date: '2026-12-15',
+        district: 'Estate I - Sei Kebaro',
+        compartment: 'Koridor Selatan KM 02–09',
+        commodity: 'Infrastruktur / Non-Tanaman',
+        activity: 'Infrastruktur Jalan',
+        contractor: 'CV Tunas Muda Mandiri',
+        claimHa: 160.00,
+        gisHa: 158.90,
+        unitPrice: 4200000,
+        status: 'Menunggu Verifikasi GIS',
+        slaOnTime: true,
+        coords: "0°44'51.3\"S 101°36'12.7\"E",
+        notes: 'Grading & pemadatan jalan koridor selesai, deviasi sangat rendah (0,69%).',
+        history: [
+          { time: '15 Des 2026, 11:05', actor: 'Admin Kontraktor', action: 'Pengajuan BAP Perbaikan Jalan.' }
+        ]
+      },
+      {
+        id: 14,
+        docNo: 'BAP/HTI-2026/014',
+        date: '2026-12-22',
+        district: 'Estate II - Bukit Betabuh',
+        compartment: 'Blok B-27 / Petak 05',
+        commodity: 'Eucalyptus pellita',
+        activity: 'Pemeliharaan (Weeding & Maintenance)',
+        contractor: 'PT Mitra Wana Sejahtera',
+        claimHa: 295.00,
+        gisHa: 293.10,
+        unitPrice: 2150000,
+        status: 'Draft',
+        slaOnTime: true,
+        coords: "0°49'04.2\"S 101°42'01.4\"E",
+        notes: 'Draft pengajuan minggu ke-4 Desember, melengkapi lampiran foto geotagging.',
+        history: [
+          { time: '22 Des 2026, 15:20', actor: 'Admin Kontraktor', action: 'Draft BAP disimpan.' }
+        ]
+      }
+    ];
+
+    let bapRecords = [];
+    let monthlyChartInstance = null;
+    let activityDonutInstance = null;
+    let contractorChartInstance = null;
+    let currentTab = 'dashboard';
+
+    // =========================================================================
+    // LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    function loadRecordsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            bapRecords = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal membaca localStorage, menggunakan data default:', e);
+      }
+      bapRecords = JSON.parse(JSON.stringify(DEFAULT_BAP_RECORDS));
+      saveRecordsToStorage();
+    }
+
+    function saveRecordsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(bapRecords));
+      } catch (e) {
+        console.warn('Gagal menyimpan ke localStorage:', e);
+      }
+    }
+
+    function openResetConfirmModal() {
+      document.getElementById('confirmModalTitle').textContent = 'Reset ke Data Simulasi Default?';
+      document.getElementById('confirmModalSubtitle').textContent = 'Seluruh perubahan atau data baru di penyimpanan lokal akan diganti.';
+      document.getElementById('confirmModalBody').innerHTML =
+        'Apakah Anda yakin ingin mengembalikan seluruh database <strong>SIP-BAP HTI 2026</strong> ke 14 dokumen simulasi operasional default?';
+
+      const btn = document.getElementById('confirmModalExecuteBtn');
+      btn.className = 'px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer';
+      btn.textContent = 'Ya, Reset Data Default';
+      btn.onclick = () => {
+        bapRecords = JSON.parse(JSON.stringify(DEFAULT_BAP_RECORDS));
+        saveRecordsToStorage();
+        closeConfirmModal();
+        refreshAllViews();
+        showToast('Database berhasil dikembalikan ke data simulasi default 2026.', 'success');
+      };
+
+      const modal = document.getElementById('confirmActionModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // FORMATTING & CALCULATION HELPERS
+    // =========================================================================
+    function formatNumber(num, decimals = 2) {
+      return new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }).format(num);
+    }
+
+    function formatRupiah(amount) {
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(amount);
+    }
+
+    function formatDateIndo(dateStr) {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const d = new Date(dateStr);
+      if (isNaN(d)) return dateStr;
+      return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    // Deviasi absolut GIS: |Luas Lapangan - Luas GIS| / Luas Lapangan * 100%
+    function calcAbsDeviationPercent(claimHa, gisHa) {
+      if (!claimHa || claimHa <= 0) return 0;
+      return (Math.abs(claimHa - gisHa) / claimHa) * 100;
+    }
+
+    function getStatusBadgeHTML(status) {
+      const map = {
+        'Disetujui': { cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'check-circle-2' },
+        'Menunggu Verifikasi GIS': { cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'scan-search' },
+        'Perlu Revisi': { cls: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'rotate-ccw' },
+        'Draft': { cls: 'bg-slate-100 text-slate-600 border-slate-200', icon: 'file-edit' }
+      };
+      const cfg = map[status] || map['Draft'];
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${cfg.cls} whitespace-nowrap">
+        <i data-lucide="${cfg.icon}" class="w-3 h-3"></i> ${status}
+      </span>`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-forest-900 text-white border-emerald-400',
+        warning: 'bg-amber-900 text-white border-amber-400',
+        error: 'bg-rose-900 text-white border-rose-400'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        warning: 'alert-triangle',
+        error: 'x-circle'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-medium transition-all duration-300 ${styles[type] || styles.success}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || icons.success}" class="w-4 h-4 shrink-0 text-emerald-300"></i>
+        <span class="flex-1">${message}</span>
+      `;
+      container.appendChild(toast);
+      if (window.lucide) lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(20px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // =========================================================================
+    // GLOBAL FILTERING & NAVIGATION
+    // =========================================================================
+    function getFilteredRecords() {
+      const commodity = document.getElementById('globalCommodityFilter').value;
+      const district = document.getElementById('globalDistrictFilter').value;
+      const period = document.getElementById('globalPeriodFilter').value;
+
+      return bapRecords.filter(item => {
+        if (commodity !== 'ALL' && item.commodity !== commodity) return false;
+        if (district !== 'ALL' && item.district !== district) return false;
+
+        if (period !== 'ALL') {
+          const month = new Date(item.date).getMonth() + 1;
+          if (period === 'Q1' && (month < 1 || month > 3)) return false;
+          if (period === 'Q2' && (month < 4 || month > 6)) return false;
+          if (period === 'Q3' && (month < 7 || month > 9)) return false;
+          if (period === 'Q4' && (month < 10 || month > 12)) return false;
+        }
+        return true;
+      });
+    }
+
+    function applyGlobalFilters() {
+      refreshAllViews();
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === tabName;
+        if (isTarget) {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all bg-emerald-600 text-white shadow-md shadow-emerald-950/40 cursor-pointer';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-forest-900 hover:text-white transition-all cursor-pointer';
+        }
+      });
+
+      ['dashboard', 'data', 'verifikasi', 'laporan'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (v === tabName) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      const titles = {
+        dashboard: ['Dashboard Monitoring BAP HTI 2026', 'Digitalisasi Monitoring BAP untuk Meningkatkan Akurasi & Efisiensi Pengendalian Progress HTI.'],
+        data: ['Manajemen Data & Input BAP 2026', 'Pencatatan Berita Acara Pemeriksaan & Pembayaran dengan kalkulasi otomatis deviasi spasial GIS.'],
+        verifikasi: ['Pusat Verifikasi GIS & Audit Trail', 'Komparasi polygon klaim vs shapefile GIS, persetujuan berjenjang, dan riwayat audit trail.'],
+        laporan: ['Laporan & Rekapitulasi Siap Cetak', 'Ringkasan resmi kinerja operasional dan realisasi anggaran BAP Tahun Anggaran 2026.']
+      };
+      document.getElementById('pageTitle').textContent = titles[tabName][0];
+      document.getElementById('pageSubtitle').textContent = titles[tabName][1];
+
+      const sidebar = document.getElementById('sidebar');
+      if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+        toggleSidebar();
+      }
+
+      refreshAllViews();
+    }
+
+    function refreshAllViews() {
+      const records = getFilteredRecords();
+      updateKPIs(records);
+      renderPriorityQueue(records);
+      renderCharts(records);
+      renderContractorSlaTable(records);
+      renderBapTable();
+      renderAuditGrid(records);
+      renderReportTables(records);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // VIEW 1: UPDATE KPIS & PRIORITY QUEUE
+    // =========================================================================
+    function updateKPIs(records) {
+      const totalDocs = records.length;
+      const approvedDocs = records.filter(r => r.status === 'Disetujui');
+      const pendingDocs = records.filter(r => r.status !== 'Disetujui');
+
+      const certifiedHa = approvedDocs.reduce((sum, r) => sum + r.gisHa, 0);
+      const rktPercent = Math.min(100, (certifiedHa / TARGET_RKT_2026_HA) * 100);
+
+      const approvedValue = approvedDocs.reduce((sum, r) => sum + (r.gisHa * r.unitPrice), 0);
+      const totalSubmittedValue = records.reduce((sum, r) => sum + (r.gisHa * r.unitPrice), 0);
+
+      let avgAccuracy = 100;
+      let slaRate = 100;
+      if (records.length > 0) {
+        const totalDev = records.reduce((sum, r) => sum + calcAbsDeviationPercent(r.claimHa, r.gisHa), 0);
+        avgAccuracy = Math.max(0, 100 - (totalDev / records.length));
+        const onTimeCount = records.filter(r => r.slaOnTime !== false).length;
+        slaRate = (onTimeCount / records.length) * 100;
+      }
+
+      document.getElementById('kpiTotalBap').textContent = totalDocs;
+      document.getElementById('kpiApprovedCount').textContent = `${approvedDocs.length} Disetujui`;
+      document.getElementById('kpiPendingCount').textContent = `${pendingDocs.length} Dalam Proses`;
+
+      document.getElementById('kpiTotalHa').textContent = formatNumber(certifiedHa, 1);
+      document.getElementById('kpiRktPercent').textContent = `${formatNumber(rktPercent, 1)}%`;
+      document.getElementById('kpiRktBar').style.width = `${rktPercent}%`;
+
+      document.getElementById('kpiTotalValue').textContent = formatNumber(approvedValue / 1_000_000_000, 2);
+      document.getElementById('kpiSubmittedValue').textContent = `Rp ${formatNumber(totalSubmittedValue / 1_000_000_000, 2)} M`;
+
+      document.getElementById('kpiAccuracy').textContent = `${formatNumber(avgAccuracy, 1)}%`;
+      document.getElementById('kpiSlaBadge').textContent = `SLA ${formatNumber(slaRate, 1)}%`;
+
+      document.getElementById('badgeTotalBap').textContent = bapRecords.length;
+      const actionNeededCount = bapRecords.filter(r => ['Menunggu Verifikasi GIS', 'Perlu Revisi'].includes(r.status)).length;
+      document.getElementById('badgePendingAudit').textContent = actionNeededCount;
+
+      const globalApprovedHa = bapRecords.filter(r => r.status === 'Disetujui').reduce((s, r) => s + r.gisHa, 0);
+      const globalRktPct = Math.min(100, (globalApprovedHa / TARGET_RKT_2026_HA) * 100);
+      document.getElementById('sidebarRktPercent').textContent = `${formatNumber(globalRktPct, 1)}%`;
+      document.getElementById('sidebarRktBar').style.width = `${globalRktPct}%`;
+      document.getElementById('sidebarCertHa').textContent = `${formatNumber(globalApprovedHa, 0)} Ha`;
+    }
+
+    function renderPriorityQueue(records) {
+      const container = document.getElementById('priorityQueueList');
+      const alerts = records
+        .filter(r => r.status !== 'Disetujui' || calcAbsDeviationPercent(r.claimHa, r.gisHa) > 2)
+        .sort((a, b) => calcAbsDeviationPercent(b.claimHa, b.gisHa) - calcAbsDeviationPercent(a.claimHa, a.gisHa))
+        .slice(0, 4);
+
+      if (alerts.length === 0) {
+        container.innerHTML = `
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center text-xs text-emerald-800">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 mx-auto mb-1"></i>
+            Tidak ada anomali deviasi GIS &gt; 2% atau antrean tertunda.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = alerts.map(item => {
+        const dev = calcAbsDeviationPercent(item.claimHa, item.gisHa);
+        const isAnomaly = dev > 2;
+        return `
+          <div onclick="openDetailModal(${item.id})" class="p-3 rounded-xl border ${isAnomaly ? 'border-rose-300 bg-rose-50/60' : 'border-slate-200 bg-slate-50/70'} hover:border-emerald-500 transition cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs text-slate-900">${item.docNo}</span>
+              ${getStatusBadgeHTML(item.status)}
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1 truncate">${item.compartment} • ${item.contractor}</p>
+            <div class="flex items-center justify-between mt-2 text-[11px]">
+              <span class="text-slate-500">GIS: <strong class="text-slate-800">${formatNumber(item.gisHa, 1)} Ha</strong></span>
+              <span class="${isAnomaly ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold'}">
+                Deviasi: ${formatNumber(dev, 2)}% ${isAnomaly ? '(>2%!)' : ''}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderContractorSlaTable(records) {
+      const tbody = document.getElementById('contractorSlaTableBody');
+      const contractors = [...new Set(bapRecords.map(r => r.contractor))];
+
+      tbody.innerHTML = contractors.map(c => {
+        const subset = records.filter(r => r.contractor === c);
+        const approvedHa = subset.filter(r => r.status === 'Disetujui').reduce((s, r) => s + r.gisHa, 0);
+        const onTime = subset.filter(r => r.slaOnTime !== false).length;
+        const slaPct = subset.length > 0 ? (onTime / subset.length) * 100 : 100;
+        const avgDev = subset.length > 0
+          ? subset.reduce((s, r) => s + calcAbsDeviationPercent(r.claimHa, r.gisHa), 0) / subset.length
+          : 0;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${c}</td>
+            <td class="py-2.5 px-3 text-center text-slate-600">${subset.length}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${formatNumber(approvedHa, 1)} Ha</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${slaPct >= 90 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                ${formatNumber(slaPct, 0)}%
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold ${avgDev > 2 ? 'text-rose-600' : 'text-slate-700'}">
+              ${formatNumber(avgDev, 2)}%
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // CHART.JS RENDERERS
+    // =========================================================================
+    function renderCharts(records) {
+      renderMonthlyChart(records);
+      renderActivityDonutChart(records);
+      renderContractorChart(records);
+    }
+
+    function renderMonthlyChart(records) {
+      const ctx = document.getElementById('monthlyProgressChart');
+      if (!ctx) return;
+
+      const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const claimPerMonth = new Array(12).fill(0);
+      const approvedPerMonth = new Array(12).fill(0);
+      const pendingPerMonth = new Array(12).fill(0);
+
+      records.forEach(r => {
+        const mIdx = new Date(r.date).getMonth();
+        if (mIdx >= 0 && mIdx < 12) {
+          claimPerMonth[mIdx] += r.claimHa;
+          if (r.status === 'Disetujui') approvedPerMonth[mIdx] += r.gisHa;
+          else pendingPerMonth[mIdx] += r.gisHa;
+        }
+      });
+
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+
+      monthlyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: monthLabels,
+          datasets: [
+            {
+              type: 'line',
+              label: 'Realisasi Fisik Lapangan (Ha)',
+              data: claimPerMonth,
+              borderColor: '#f59e0b',
+              backgroundColor: '#f59e0b',
+              borderWidth: 2.5,
+              tension: 0.35,
+              pointRadius: 4,
+              pointBackgroundColor: '#ffffff',
+              pointBorderWidth: 2,
+              order: 1
+            },
+            {
+              type: 'bar',
+              label: 'Sertifikasi BAP Disetujui (Ha)',
+              data: approvedPerMonth,
+              backgroundColor: '#059669',
+              borderRadius: 6,
+              order: 2
+            },
+            {
+              type: 'bar',
+              label: 'Dalam Antrean Verifikasi (Ha)',
+              data: pendingPerMonth,
+              backgroundColor: '#99f6e4',
+              borderRadius: 6,
+              order: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 11, weight: '600' } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.dataset.label}: ${formatNumber(c.parsed.y, 1)} Ha`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: { font: { family: 'Inter', size: 11 }, callback: v => `${v} Ha` }
+            }
+          }
+        }
+      });
+    }
+
+    function renderActivityDonutChart(records) {
+      const ctx = document.getElementById('activityDonutChart');
+      if (!ctx) return;
+
+      const metric = document.getElementById('donutMetricToggle')?.value || 'ha';
+      const activities = [
+        'Land Clearing',
+        'Penanaman (Planting)',
+        'Pemeliharaan (Weeding & Maintenance)',
+        'Pemanenan (Harvesting)',
+        'Infrastruktur Jalan'
+      ];
+      const shortLabels = ['Land Clearing', 'Penanaman', 'Pemeliharaan', 'Pemanenan', 'Infrastruktur Jalan'];
+      const colors = ['#059669', '#10b981', '#0ea5e9', '#f59e0b', '#64748b'];
+
+      const values = activities.map(act => {
+        const sub = records.filter(r => r.activity === act);
+        if (metric === 'rp') {
+          return sub.reduce((s, r) => s + (r.gisHa * r.unitPrice) / 1_000_000_000, 0);
+        }
+        return sub.reduce((s, r) => s + r.gisHa, 0);
+      });
+
+      if (activityDonutInstance) activityDonutInstance.destroy();
+
+      activityDonutInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: shortLabels,
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => metric === 'rp'
+                  ? `${c.label}: Rp ${formatNumber(c.parsed, 2)} Miliar`
+                  : `${c.label}: ${formatNumber(c.parsed, 1)} Ha`
+              }
+            }
+          }
+        }
+      });
+
+      const legendEl = document.getElementById('activityLegendSummary');
+      legendEl.innerHTML = shortLabels.map((lbl, i) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${colors[i]}"></span>
+            <span class="truncate text-slate-600">${lbl}</span>
+          </div>
+          <span class="font-bold text-slate-800 shrink-0">
+            ${metric === 'rp' ? `Rp ${formatNumber(values[i], 2)} M` : `${formatNumber(values[i], 0)} Ha`}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderContractorChart(records) {
+      const ctx = document.getElementById('contractorChart');
+      if (!ctx) return;
+
+      const contractors = [...new Set(bapRecords.map(r => r.contractor))];
+      const approvedData = contractors.map(c =>
+        records.filter(r => r.contractor === c && r.status === 'Disetujui').reduce((s, r) => s + r.gisHa, 0)
+      );
+      const pendingData = contractors.map(c =>
+        records.filter(r => r.contractor === c && r.status !== 'Disetujui').reduce((s, r) => s + r.gisHa, 0)
+      );
+
+      if (contractorChartInstance) contractorChartInstance.destroy();
+
+      contractorChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: contractors.map(c => c.replace('PT ', '').replace('CV ', '')),
+          datasets: [
+            {
+              label: 'Luas Disetujui (Ha)',
+              data: approvedData,
+              backgroundColor: '#047857',
+              borderRadius: 6
+            },
+            {
+              label: 'Dalam Verifikasi / Revisi (Ha)',
+              data: pendingData,
+              backgroundColor: '#fbbf24',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 11, weight: '600' } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.dataset.label}: ${formatNumber(c.parsed.x, 1)} Ha`
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Inter', size: 11 }, callback: v => `${v} Ha` } },
+            y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Inter', size: 11, weight: '600' } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // VIEW 2: TABEL DATA BAP & CRUD
+    // =========================================================================
+    function renderBapTable() {
+      const baseRecords = getFilteredRecords();
+      const query = document.getElementById('tableSearchInput').value.toLowerCase().trim();
+      const estateFilter = document.getElementById('filterEstateTable').value;
+      const actFilter = document.getElementById('filterActivityType').value;
+      const statusFilter = document.getElementById('filterStatus').value;
+
+      const filtered = baseRecords.filter(r => {
+        if (estateFilter !== 'ALL' && r.district !== estateFilter) return false;
+        if (actFilter !== 'ALL' && r.activity !== actFilter) return false;
+        if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+        if (query) {
+          const hay = `${r.docNo} ${r.compartment} ${r.contractor} ${r.commodity} ${r.activity} ${r.district}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('bapTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" class="py-12 text-center text-slate-500">
+              Tidak ada dokumen BAP yang sesuai dengan filter atau kata kunci pencarian.
+            </td>
+          </tr>`;
+      } else {
+        tbody.innerHTML = filtered.map(r => {
+          const dev = calcAbsDeviationPercent(r.claimHa, r.gisHa);
+          const isAnomaly = dev > 2;
+          const totalRp = r.gisHa * r.unitPrice;
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition-colors">
+              <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
+                <button onclick="openDetailModal(${r.id})" class="hover:text-emerald-700 hover:underline text-left cursor-pointer">
+                  ${r.docNo}
+                </button>
+              </td>
+              <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${formatDateIndo(r.date)}</td>
+              <td class="py-3.5 px-4">
+                <div class="font-semibold text-slate-800 text-xs">${r.district}</div>
+                <div class="text-[11px] text-slate-500">${r.compartment}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-semibold text-[11px] border border-emerald-200/70">${r.activity}</span>
+                <div class="text-[11px] text-slate-500 mt-0.5">${r.commodity}</div>
+              </td>
+              <td class="py-3.5 px-4 font-medium text-slate-700 whitespace-nowrap">${r.contractor}</td>
+              <td class="py-3.5 px-4 text-right font-medium text-slate-600 whitespace-nowrap">${formatNumber(r.claimHa, 2)}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-emerald-700 whitespace-nowrap">${formatNumber(r.gisHa, 2)}</td>
+              <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${isAnomaly ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700'}">
+                  ${isAnomaly ? '<i data-lucide="alert-triangle" class="w-3 h-3"></i>' : ''}
+                  ${formatNumber(dev, 2)}%
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-right font-semibold text-slate-900 whitespace-nowrap">${formatRupiah(totalRp)}</td>
+              <td class="py-3.5 px-4 text-center whitespace-nowrap">${getStatusBadgeHTML(r.status)}</td>
+              <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button onclick="openDetailModal(${r.id})" title="Detail & Skematik GIS" class="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition cursor-pointer">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="openBapModal(${r.id})" title="Edit BAP" class="p-2 rounded-lg text-amber-600 hover:bg-amber-50 transition cursor-pointer">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="confirmDeleteBap(${r.id})" title="Hapus BAP" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const sumHa = filtered.reduce((s, r) => s + r.gisHa, 0);
+      const sumRp = filtered.reduce((s, r) => s + (r.gisHa * r.unitPrice), 0);
+      document.getElementById('tableCountInfo').textContent = `Menampilkan ${filtered.length} dari ${baseRecords.length} dokumen BAP`;
+      document.getElementById('tableSumHa').textContent = `${formatNumber(sumHa, 2)} Ha`;
+      document.getElementById('tableSumRp').textContent = formatRupiah(sumRp);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // VIEW 3: PUSAT VERIFIKASI GIS & SKEMATIK POLYGON SVG
+    // =========================================================================
+    function generateSchematicPolygonSVG(id, isAnomaly) {
+      const strokeMain = isAnomaly ? '#e11d48' : '#10b981';
+      const fillMain = isAnomaly ? 'rgba(225, 29, 72, 0.18)' : 'rgba(16, 185, 129, 0.18)';
+      const seed = (id * 17) % 14;
+      const anomalyOffset = isAnomaly ? 16 : 5;
+      return `
+        <svg viewBox="0 0 260 92" class="w-full h-24 rounded-xl bg-slate-900 border border-slate-700 overflow-hidden">
+          <defs>
+            <pattern id="grid-${id}" width="16" height="16" patternUnits="userSpaceOnUse">
+              <path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="0.7"/>
+            </pattern>
+          </defs>
+          <rect width="260" height="92" fill="url(#grid-${id})" />
+          <!-- Polygon Klaim Lapangan (Garis Putus Kuning) -->
+          <polygon points="${34+seed},15 ${210-seed+anomalyOffset},13 ${220-seed+anomalyOffset},74 ${42+seed},78"
+                   fill="rgba(245, 158, 11, 0.08)" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4 3" />
+          <!-- Polygon Verifikasi Shapefile GIS (Solid) -->
+          <polygon points="${42+seed},19 ${198-seed},18 ${204-seed},69 ${48+seed},71"
+                   fill="${fillMain}" stroke="${strokeMain}" stroke-width="2" />
+          <text x="10" y="14" fill="#94a3b8" font-size="8" font-family="monospace">GIS OVERLAY • SHAPEFILE UTM 47S</text>
+          <circle cx="${42+seed}" cy="19" r="2.5" fill="#38bdf8" />
+          <circle cx="${198-seed}" cy="18" r="2.5" fill="#38bdf8" />
+          <circle cx="${204-seed}" cy="69" r="2.5" fill="#38bdf8" />
+          <circle cx="${48+seed}" cy="71" r="2.5" fill="#38bdf8" />
+        </svg>
+      `;
+    }
+
+    function renderAuditGrid(records) {
+      const grid = document.getElementById('auditCardsGrid');
+      const showAll = document.getElementById('showAllInAuditCheckbox')?.checked || false;
+
+      const queueItems = records.filter(r => ['Menunggu Verifikasi GIS', 'Perlu Revisi', 'Draft'].includes(r.status));
+      const anomalyItems = queueItems.filter(r => calcAbsDeviationPercent(r.claimHa, r.gisHa) > 2);
+
+      document.getElementById('auditNeedsReviewCount').textContent = queueItems.length;
+      document.getElementById('auditHighVarianceCount').textContent = anomalyItems.length;
+
+      const displayList = showAll
+        ? [...records].sort((a, b) => (a.status === 'Disetujui' ? 1 : 0) - (b.status === 'Disetujui' ? 1 : 0))
+        : queueItems;
+
+      if (displayList.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+            <i data-lucide="check-circle-2" class="w-10 h-10 text-emerald-600 mx-auto"></i>
+            <h4 class="font-display font-bold text-base text-slate-800">Seluruh Antrean Verifikasi GIS Telah Selesai!</h4>
+            <p class="text-xs text-slate-500">Centang opsi "Tampilkan juga dokumen yang sudah Disetujui" di kanan atas untuk melihat riwayat seluruh dokumen.</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = displayList.map(r => {
+        const dev = calcAbsDeviationPercent(r.claimHa, r.gisHa);
+        const isAnomaly = dev > 2;
+        const totalRp = r.gisHa * r.unitPrice;
+        const latestLog = r.history && r.history.length > 0 ? r.history[r.history.length - 1] : null;
+
+        return `
+          <div class="bg-white rounded-2xl border ${isAnomaly && r.status !== 'Disetujui' ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200/80'} p-5 shadow-xs flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-xs font-extrabold text-slate-900">${r.docNo}</span>
+                  <p class="text-[11px] text-slate-500">${formatDateIndo(r.date)} • ${r.district}</p>
+                </div>
+                ${getStatusBadgeHTML(r.status)}
+              </div>
+
+              <div>
+                <h4 class="font-bold text-sm text-slate-800">${r.contractor}</h4>
+                <p class="text-xs text-slate-600">${r.activity} — <strong>${r.compartment}</strong></p>
+              </div>
+
+              <div class="space-y-1">
+                ${generateSchematicPolygonSVG(r.id, isAnomaly)}
+                <div class="flex items-center justify-between text-[10px] text-slate-500">
+                  <span>Koordinat: <strong class="text-slate-700">${r.coords || "0°44'15.0\"S 101°36'20.0\"E"}</strong></span>
+                  <span class="text-amber-600">--- Klaim</span>
+                  <span class="${isAnomaly ? 'text-rose-600' : 'text-emerald-600'}">— Shapefile GIS</span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 grid grid-cols-3 gap-2 text-center">
+                <div>
+                  <span class="block text-[10px] text-slate-500 uppercase">Lapangan</span>
+                  <strong class="text-xs font-bold text-slate-800">${formatNumber(r.claimHa, 2)} Ha</strong>
+                </div>
+                <div class="border-x border-slate-200">
+                  <span class="block text-[10px] text-slate-500 uppercase">Verif. GIS</span>
+                  <strong class="text-xs font-bold text-emerald-700">${formatNumber(r.gisHa, 2)} Ha</strong>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-slate-500 uppercase">Deviasi</span>
+                  <strong class="text-xs font-bold ${isAnomaly ? 'text-rose-600' : 'text-emerald-700'}">
+                    ${formatNumber(dev, 2)}%
+                  </strong>
+                </div>
+              </div>
+
+              <div class="text-xs space-y-1.5">
+                <p class="text-slate-600 italic bg-slate-50 p-2.5 rounded-lg border border-slate-100">"${r.notes || 'Tidak ada catatan.'}"</p>
+                ${latestLog ? `<p class="text-[11px] text-slate-400"><i data-lucide="history" class="w-3 h-3 inline mr-1"></i>${latestLog.time}: ${latestLog.action}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] text-slate-400 block">Nilai Terverifikasi</span>
+                <strong class="text-xs font-bold text-slate-900">${formatRupiah(totalRp)}</strong>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${r.status !== 'Disetujui' ? `
+                  <button onclick="openDetailModal(${r.id}, true)" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer">
+                    Revisi
+                  </button>
+                  <button onclick="quickApproveBap(${r.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition inline-flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Setujui
+                  </button>
+                ` : `
+                  <button onclick="openDetailModal(${r.id})" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                    Log Audit
+                  </button>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function bulkApproveAccurateBap() {
+      let approvedCount = 0;
+      const nowLabel = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      bapRecords = bapRecords.map(r => {
+        const dev = calcAbsDeviationPercent(r.claimHa, r.gisHa);
+        if (r.status === 'Menunggu Verifikasi GIS' && dev <= 2.0) {
+          approvedCount++;
+          const history = Array.isArray(r.history) ? [...r.history] : [];
+          history.push({
+            time: nowLabel,
+            actor: 'Operation Control Head (Massal)',
+            action: `Disetujui via Verifikasi Massal (Deviasi GIS ${formatNumber(dev, 2)}% ≤ 2,0%).`
+          });
+          return { ...r, status: 'Disetujui', history };
+        }
+        return r;
+      });
+
+      if (approvedCount > 0) {
+        saveRecordsToStorage();
+        refreshAllViews();
+        showToast(`${approvedCount} dokumen BAP yang lolos toleransi (≤ 2,0%) berhasil disetujui secara massal!`, 'success');
+      } else {
+        showToast('Tidak ada dokumen berstatus "Menunggu Verifikasi GIS" dengan deviasi ≤ 2,0%.', 'warning');
+      }
+    }
+
+    // =========================================================================
+    // VIEW 4: LAPORAN & REKAPITULASI SIAP CETAK
+    // =========================================================================
+    function renderReportTables(records) {
+      const distFilter = document.getElementById('globalDistrictFilter').value;
+      const commFilter = document.getElementById('globalCommodityFilter').value;
+      const perFilter = document.getElementById('globalPeriodFilter').value;
+
+      document.getElementById('reportFilterSubtitle').textContent =
+        `Estate: ${distFilter === 'ALL' ? 'Semua Estate' : distFilter} | Komoditas: ${commFilter === 'ALL' ? 'Semua Komoditas' : commFilter} | Periode: ${perFilter === 'ALL' ? 'Jan–Des 2026' : perFilter + ' 2026'}`;
+
+      document.getElementById('reportGeneratedDate').textContent = `Tanggal Cetak: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`;
+
+      const activities = [
+        'Land Clearing',
+        'Penanaman (Planting)',
+        'Pemeliharaan (Weeding & Maintenance)',
+        'Pemanenan (Harvesting)',
+        'Infrastruktur Jalan'
+      ];
+      let totDocs = 0, totClaim = 0, totGis = 0, totAllRp = 0, totApprovedRp = 0;
+
+      const actBody = document.getElementById('reportActivitySummaryBody');
+      actBody.innerHTML = activities.map(act => {
+        const subset = records.filter(r => r.activity === act);
+        const claim = subset.reduce((s, r) => s + r.claimHa, 0);
+        const gis = subset.reduce((s, r) => s + r.gisHa, 0);
+        const allRp = subset.reduce((s, r) => s + (r.gisHa * r.unitPrice), 0);
+        const appRp = subset.filter(r => r.status === 'Disetujui').reduce((s, r) => s + (r.gisHa * r.unitPrice), 0);
+        const avgDev = subset.length > 0
+          ? subset.reduce((s, r) => s + calcAbsDeviationPercent(r.claimHa, r.gisHa), 0) / subset.length
+          : 0;
+
+        totDocs += subset.length;
+        totClaim += claim;
+        totGis += gis;
+        totAllRp += allRp;
+        totApprovedRp += appRp;
+
+        return `
+          <tr>
+            <td class="py-2.5 px-4 font-semibold text-slate-800">${act}</td>
+            <td class="py-2.5 px-4 text-center">${subset.length}</td>
+            <td class="py-2.5 px-4 text-right">${formatNumber(claim, 2)}</td>
+            <td class="py-2.5 px-4 text-right font-semibold text-emerald-700">${formatNumber(gis, 2)}</td>
+            <td class="py-2.5 px-4 text-right">${formatNumber(avgDev, 2)}%</td>
+            <td class="py-2.5 px-4 text-right text-slate-700">${formatRupiah(allRp)}</td>
+            <td class="py-2.5 px-4 text-right font-bold text-slate-900">${formatRupiah(appRp)}</td>
+          </tr>
+        `;
+      }).join('') + `
+        <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+          <td class="py-3 px-4">GRAND TOTAL KEGIATAN</td>
+          <td class="py-3 px-4 text-center">${totDocs}</td>
+          <td class="py-3 px-4 text-right">${formatNumber(totClaim, 2)}</td>
+          <td class="py-3 px-4 text-right text-emerald-800">${formatNumber(totGis, 2)}</td>
+          <td class="py-3 px-4 text-right">${totClaim > 0 ? formatNumber((Math.abs(totClaim - totGis) / totClaim) * 100, 2) : '0,00'}%</td>
+          <td class="py-3 px-4 text-right">${formatRupiah(totAllRp)}</td>
+          <td class="py-3 px-4 text-right text-emerald-800">${formatRupiah(totApprovedRp)}</td>
+        </tr>
+      `;
+
+      const contractors = [...new Set(bapRecords.map(r => r.contractor))];
+      let cTotApp = 0, cTotAll = 0, cClaim = 0, cGis = 0, cAppRp = 0;
+
+      const contBody = document.getElementById('reportContractorSummaryBody');
+      contBody.innerHTML = contractors.map(c => {
+        const subset = records.filter(r => r.contractor === c);
+        const appCount = subset.filter(r => r.status === 'Disetujui').length;
+        const claim = subset.reduce((s, r) => s + r.claimHa, 0);
+        const gis = subset.reduce((s, r) => s + r.gisHa, 0);
+        const appRp = subset.filter(r => r.status === 'Disetujui').reduce((s, r) => s + (r.gisHa * r.unitPrice), 0);
+        const avgDev = subset.length > 0
+          ? subset.reduce((s, r) => s + calcAbsDeviationPercent(r.claimHa, r.gisHa), 0) / subset.length
+          : 0;
+
+        cTotApp += appCount;
+        cTotAll += subset.length;
+        cClaim += claim;
+        cGis += gis;
+        cAppRp += appRp;
+
+        return `
+          <tr>
+            <td class="py-2.5 px-4 font-semibold text-slate-800">${c}</td>
+            <td class="py-2.5 px-4 text-center font-semibold">${appCount} / ${subset.length}</td>
+            <td class="py-2.5 px-4 text-right">${formatNumber(claim, 2)}</td>
+            <td class="py-2.5 px-4 text-right font-semibold text-emerald-700">${formatNumber(gis, 2)}</td>
+            <td class="py-2.5 px-4 text-right ${avgDev > 2 ? 'text-rose-600 font-bold' : ''}">${formatNumber(avgDev, 2)}%</td>
+            <td class="py-2.5 px-4 text-right font-bold text-slate-900">${formatRupiah(appRp)}</td>
+          </tr>
+        `;
+      }).join('') + `
+        <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+          <td class="py-3 px-4">GRAND TOTAL MITRA KONTRAKTOR</td>
+          <td class="py-3 px-4 text-center">${cTotApp} / ${cTotAll}</td>
+          <td class="py-3 px-4 text-right">${formatNumber(cClaim, 2)}</td>
+          <td class="py-3 px-4 text-right text-emerald-800">${formatNumber(cGis, 2)}</td>
+          <td class="py-3 px-4 text-right">${cClaim > 0 ? formatNumber((Math.abs(cClaim - cGis) / cClaim) * 100, 2) : '0,00'}%</td>
+          <td class="py-3 px-4 text-right text-emerald-800">${formatRupiah(cAppRp)}</td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // MODAL 1: FORM TAMBAH & EDIT BAP
+    // =========================================================================
+    function openBapModal(editId = null) {
+      const modal = document.getElementById('bapFormModal');
+      const form = document.getElementById('bapForm');
+      form.reset();
+
+      if (editId) {
+        const rec = bapRecords.find(r => r.id === editId);
+        if (!rec) return;
+        document.getElementById('bapModalTitle').textContent = `Edit Dokumen ${rec.docNo}`;
+        document.getElementById('editBapId').value = rec.id;
+        document.getElementById('inputDocNo').value = rec.docNo;
+        document.getElementById('inputDate').value = rec.date;
+        document.getElementById('inputDistrict').value = rec.district;
+        document.getElementById('inputCompartment').value = rec.compartment;
+        document.getElementById('inputCommodity').value = rec.commodity;
+        document.getElementById('inputActivity').value = rec.activity;
+        document.getElementById('inputContractor').value = rec.contractor;
+        document.getElementById('inputClaimHa').value = rec.claimHa;
+        document.getElementById('inputGisHa').value = rec.gisHa;
+        document.getElementById('inputUnitPrice').value = rec.unitPrice;
+        document.getElementById('inputStatus').value = rec.status;
+        document.getElementById('inputCoords').value = rec.coords || '';
+        document.getElementById('inputNotes').value = rec.notes || '';
+      } else {
+        document.getElementById('bapModalTitle').textContent = 'Input Dokumen BAP Baru (TA 2026)';
+        document.getElementById('editBapId').value = '';
+        const nextNum = String(bapRecords.length + 1).padStart(3, '0');
+        document.getElementById('inputDocNo').value = `BAP/HTI-2026/${nextNum}`;
+        document.getElementById('inputDate').value = '2026-12-24';
+        document.getElementById('inputCoords').value = "0°46'15.2\"S 101°38'41.0\"E";
+        autoSuggestUnitPrice();
+      }
+
+      calculateFormMetrics();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeBapModal() {
+      const modal = document.getElementById('bapFormModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function autoSuggestUnitPrice() {
+      const act = document.getElementById('inputActivity').value;
+      if (ACTIVITY_UNIT_RATES[act]) {
+        document.getElementById('inputUnitPrice').value = ACTIVITY_UNIT_RATES[act];
+        calculateFormMetrics();
+      }
+    }
+
+    function calculateFormMetrics() {
+      const claimHa = parseFloat(document.getElementById('inputClaimHa').value) || 0;
+      const gisHa = parseFloat(document.getElementById('inputGisHa').value) || 0;
+      const unitPrice = parseFloat(document.getElementById('inputUnitPrice').value) || 0;
+
+      const diffHa = Math.abs(claimHa - gisHa);
+      const devPct = calcAbsDeviationPercent(claimHa, gisHa);
+      const isAnomaly = devPct > 2.0;
+
+      const indicator = document.getElementById('liveVarianceIndicator');
+      if (isAnomaly) {
+        indicator.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+        indicator.innerHTML = `<i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i><span>Peringatan Dini: Selisih > 2% (${formatNumber(devPct, 2)}%) - Wajib Verifikasi Ulang</span>`;
+      } else {
+        indicator.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+        indicator.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i><span>Akurat / Lolos Toleransi ≤ 2% (${formatNumber(devPct, 2)}%)</span>`;
+      }
+
+      document.getElementById('liveDiffHa').textContent = `${formatNumber(diffHa, 2)} Ha (${formatNumber(devPct, 2)}%)`;
+      document.getElementById('liveCalculatedTotal').textContent = formatRupiah(gisHa * unitPrice);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleSaveBap(event) {
+      event.preventDefault();
+      const editId = document.getElementById('editBapId').value;
+      const nowLabel = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      const payload = {
+        docNo: document.getElementById('inputDocNo').value.trim(),
+        date: document.getElementById('inputDate').value,
+        district: document.getElementById('inputDistrict').value,
+        compartment: document.getElementById('inputCompartment').value.trim(),
+        commodity: document.getElementById('inputCommodity').value,
+        activity: document.getElementById('inputActivity').value,
+        contractor: document.getElementById('inputContractor').value,
+        claimHa: parseFloat(document.getElementById('inputClaimHa').value),
+        gisHa: parseFloat(document.getElementById('inputGisHa').value),
+        unitPrice: parseFloat(document.getElementById('inputUnitPrice').value),
+        status: document.getElementById('inputStatus').value,
+        coords: document.getElementById('inputCoords').value.trim(),
+        notes: document.getElementById('inputNotes').value.trim()
+      };
+
+      const dev = calcAbsDeviationPercent(payload.claimHa, payload.gisHa);
+      payload.slaOnTime = dev <= 2.5;
+
+      if (editId) {
+        const idx = bapRecords.findIndex(r => r.id === Number(editId));
+        if (idx !== -1) {
+          const history = Array.isArray(bapRecords[idx].history) ? [...bapRecords[idx].history] : [];
+          history.push({ time: nowLabel, actor: 'GIS & BAP Control', action: `Perubahan data BAP disimpan (Deviasi GIS: ${formatNumber(dev, 2)}%).` });
+          bapRecords[idx] = { ...bapRecords[idx], ...payload, history };
+          showToast(`Dokumen ${payload.docNo} berhasil diperbarui.`);
+        }
+      } else {
+        const newId = bapRecords.length > 0 ? Math.max(...bapRecords.map(r => r.id)) + 1 : 1;
+        bapRecords.unshift({
+          id: newId,
+          ...payload,
+          history: [{ time: nowLabel, actor: 'GIS & BAP Control', action: `Dokumen BAP baru dibuat (Deviasi GIS: ${formatNumber(dev, 2)}%).` }]
+        });
+        showToast(`Dokumen baru ${payload.docNo} berhasil disimpan.`);
+      }
+
+      saveRecordsToStorage();
+      closeBapModal();
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // MODAL 2: DETAIL, APPROVAL & REVISI WORKFLOW
+    // =========================================================================
+    function openDetailModal(id, focusRevision = false) {
+      const rec = bapRecords.find(r => r.id === id);
+      if (!rec) return;
+
+      const dev = calcAbsDeviationPercent(rec.claimHa, rec.gisHa);
+      const isAnomaly = dev > 2.0;
+      const totalRp = rec.gisHa * rec.unitPrice;
+      const diffRp = Math.abs(rec.claimHa - rec.gisHa) * rec.unitPrice;
+      const historyList = Array.isArray(rec.history) ? rec.history : [];
+
+      document.getElementById('detailDocNo').textContent = rec.docNo;
+      document.getElementById('detailModalContent').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div>
+            <span class="text-[11px] text-slate-500 block">Status Alur Persetujuan</span>
+            <div class="mt-1">${getStatusBadgeHTML(rec.status)}</div>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] text-slate-500 block">Tanggal Pengajuan</span>
+            <strong class="text-xs text-slate-800">${formatDateIndo(rec.date)}</strong>
+          </div>
+        </div>
+
+        <div>
+          ${generateSchematicPolygonSVG(rec.id, isAnomaly)}
+          <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+            <span>Koordinat: <strong class="text-slate-700">${rec.coords || '-'}</strong></span>
+            <span>Estate: <strong class="text-slate-700">${rec.district}</strong></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50/70">
+            <span class="text-slate-400 block text-[10px]">Blok / Petak</span>
+            <strong class="text-slate-800 font-semibold">${rec.compartment}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50/70">
+            <span class="text-slate-400 block text-[10px]">Komoditas</span>
+            <strong class="text-slate-800 font-semibold">${rec.commodity}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50/70">
+            <span class="text-slate-400 block text-[10px]">Jenis Kegiatan</span>
+            <strong class="text-slate-800 font-semibold">${rec.activity}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50/70">
+            <span class="text-slate-400 block text-[10px]">Kontraktor</span>
+            <strong class="text-slate-800 font-semibold">${rec.contractor}</strong>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl border ${isAnomaly ? 'border-rose-300 bg-rose-50/40' : 'border-emerald-200 bg-emerald-50/40'} space-y-2 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-600">Luas Klaim Lapangan:</span>
+            <strong class="text-slate-800">${formatNumber(rec.claimHa, 2)} Ha</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Luas Verifikasi Shapefile GIS:</span>
+            <strong class="text-emerald-700">${formatNumber(rec.gisHa, 2)} Ha</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Deviasi Luas Spasial:</span>
+            <strong class="${isAnomaly ? 'text-rose-700' : 'text-emerald-700'}">
+              ${formatNumber(dev, 2)}% (${formatNumber(Math.abs(rec.claimHa - rec.gisHa), 2)} Ha) — ${isAnomaly ? 'Melebihi Toleransi > 2%' : 'Akurat ≤ 2%'}
+            </strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Koreksi Selisih Nilai:</span>
+            <strong class="text-blue-700">${formatRupiah(diffRp)}</strong>
+          </div>
+          <div class="flex justify-between items-center pt-2 border-t border-slate-200">
+            <span class="font-bold text-slate-800">Total Nilai BAP Disahkan:</span>
+            <span class="font-display font-extrabold text-base text-emerald-700">${formatRupiah(totalRp)}</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Verifikasi / Alasan Permintaan Revisi</label>
+          <textarea id="approvalNoteInput" rows="2" placeholder="Masukkan catatan pemeriksaan atau alasan revisi untuk kontraktor..." class="w-full px-3 py-2 bg-slate-50 border ${focusRevision ? 'border-rose-400 ring-2 ring-rose-500/20' : 'border-slate-200'} rounded-xl text-xs text-slate-800 focus:outline-none focus:border-emerald-500">${rec.notes || ''}</textarea>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Riwayat Log Audit Trail</h4>
+          <div class="space-y-1.5 max-h-28 overflow-y-auto pr-1">
+            ${historyList.map(h => `
+              <div class="text-[11px] bg-slate-50 px-3 py-2 rounded-lg border border-slate-100 flex items-start justify-between gap-2">
+                <div>
+                  <strong class="text-slate-800">${h.actor}:</strong>
+                  <span class="text-slate-600">${h.action}</span>
+                </div>
+                <span class="text-slate-400 whitespace-nowrap shrink-0">${h.time}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <button onclick="updateBapWorkflow(${rec.id}, 'Perlu Revisi')" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Minta Revisi</span>
+          </button>
+
+          <button onclick="updateBapWorkflow(${rec.id}, 'Disetujui')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            <span>Setujui BAP (Approve)</span>
+          </button>
+        </div>
+      `;
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+      if (focusRevision) {
+        setTimeout(() => document.getElementById('approvalNoteInput')?.focus(), 100);
+      }
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateBapWorkflow(id, newStatus) {
+      const idx = bapRecords.findIndex(r => r.id === id);
+      if (idx === -1) return;
+
+      const noteEl = document.getElementById('approvalNoteInput');
+      const noteVal = noteEl ? noteEl.value.trim() : bapRecords[idx].notes;
+      bapRecords[idx].notes = noteVal;
+      bapRecords[idx].status = newStatus;
+
+      const history = Array.isArray(bapRecords[idx].history) ? [...bapRecords[idx].history] : [];
+      history.push({
+        time: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+        actor: 'Operation Control Head',
+        action: `Status diubah menjadi "${newStatus}". ${noteVal ? 'Catatan: ' + noteVal : ''}`
+      });
+      bapRecords[idx].history = history;
+
+      saveRecordsToStorage();
+      closeDetailModal();
+      refreshAllViews();
+      showToast(`Dokumen ${bapRecords[idx].docNo} diubah menjadi "${newStatus}".`, newStatus === 'Perlu Revisi' ? 'warning' : 'success');
+    }
+
+    function quickApproveBap(id) {
+      const idx = bapRecords.findIndex(r => r.id === id);
+      if (idx === -1) return;
+
+      bapRecords[idx].status = 'Disetujui';
+      const history = Array.isArray(bapRecords[idx].history) ? [...bapRecords[idx].history] : [];
+      history.push({
+        time: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+        actor: 'Operation Control Head',
+        action: 'Dokumen BAP disetujui (Approve).'
+      });
+      bapRecords[idx].history = history;
+
+      saveRecordsToStorage();
+      refreshAllViews();
+      showToast(`${bapRecords[idx].docNo} telah disetujui.`);
+    }
+
+    // =========================================================================
+    // MODAL 3: DELETE CONFIRMATION
+    // =========================================================================
+    function confirmDeleteBap(id) {
+      const rec = bapRecords.find(r => r.id === id);
+      if (!rec) return;
+
+      document.getElementById('confirmModalTitle').textContent = 'Hapus Dokumen BAP?';
+      document.getElementById('confirmModalSubtitle').textContent = 'Dokumen akan dihapus permanen dari penyimpanan lokal.';
+      document.getElementById('confirmModalBody').innerHTML =
+        `Anda yakin ingin menghapus <strong>${rec.docNo}</strong> (${rec.compartment} — ${rec.contractor})?`;
+
+      const btn = document.getElementById('confirmModalExecuteBtn');
+      btn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer';
+      btn.textContent = 'Ya, Hapus Dokumen';
+      btn.onclick = () => {
+        bapRecords = bapRecords.filter(r => r.id !== id);
+        saveRecordsToStorage();
+        closeConfirmModal();
+        refreshAllViews();
+        showToast(`Dokumen ${rec.docNo} berhasil dihapus.`, 'warning');
+      };
+
+      const modal = document.getElementById('confirmActionModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmActionModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // EXPORT TO CSV
+    // =========================================================================
+    function exportTableToCSV() {
+      const records = getFilteredRecords();
+      if (records.length === 0) {
+        showToast('Tidak ada data untuk diekspor.', 'warning');
+        return;
+      }
+
+      const headers = [
+        'Nomor BAP', 'Tanggal Pengajuan', 'Estate', 'Kompartemen / Blok',
+        'Komoditas', 'Jenis Kegiatan', 'Kontraktor', 'Luas Lapangan (Ha)',
+        'Luas Verifikasi GIS (Ha)', 'Deviasi GIS (%)', 'Harga Satuan (Rp/Ha)',
+        'Nilai BAP (Rp)', 'Status', 'Catatan Lapangan'
+      ];
+
+      const rows = records.map(r => {
+        const dev = calcAbsDeviationPercent(r.claimHa, r.gisHa).toFixed(2);
+        const total = r.gisHa * r.unitPrice;
+        return [
+          `"${r.docNo}"`,
+          `"${r.date}"`,
+          `"${r.district}"`,
+          `"${r.compartment}"`,
+          `"${r.commodity}"`,
+          `"${r.activity}"`,
+          `"${r.contractor}"`,
+          r.claimHa.toFixed(2),
+          r.gisHa.toFixed(2),
+          dev,
+          r.unitPrice,
+          total,
+          `"${r.status}"`,
+          `"${(r.notes || '').replace(/"/g, '""')}"`
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `SIP_BAP_HTI_2026_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast(`File CSV berisi ${records.length} dokumen BAP berhasil diunduh.`);
+    }
+
+    // =========================================================================
+    // INITIALIZE APP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadRecordsFromStorage();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
